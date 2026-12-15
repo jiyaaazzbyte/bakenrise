@@ -1,0 +1,30 @@
+# Bake N Rise - Apache rewrite + hardening
+# Place this in the project root (next to /public, /app, etc.) OR inside
+# /public if your host serves from that directory. The recommended setup
+# is to point the Apache DocumentRoot at /public.
+
+Options -MultiViews -Indexes
+DirectoryIndex index.php index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # If the request is for an existing file in /public, serve it directly.
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
+    RewriteRule ^(.*)$ /public/$1 [L]
+
+    # Otherwise route everything through the front controller.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Security: never serve dotfiles, env files, sql, logs, or storage.
+<FilesMatch "(^\.|\.env$|\.sql$|\.log$)">
+    Require all denied
+</FilesMatch>
+
+# Block direct access to the storage directory.
+<IfModule mod_alias.c>
+    RedirectMatch 403 /storage/.*
+</IfModule>
